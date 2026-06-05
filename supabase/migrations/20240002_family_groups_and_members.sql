@@ -25,27 +25,8 @@ create table public.family_groups (
 
 alter table public.family_groups enable row level security;
 
--- Only members of this group can read it
-create policy "group: members can read"
-  on public.family_groups for select
-  using (
-    id in (
-      select group_id from public.family_members
-      where user_id = auth.uid()
-    )
-  );
-
--- Only admins can update group settings
-create policy "group: admins can update"
-  on public.family_groups for update
-  using (
-    id in (
-      select group_id from public.family_members
-      where user_id = auth.uid() and role = 'admin'
-    )
-  );
-
 -- Any authenticated user can create a group (becomes admin automatically)
+-- NOTE: does not reference family_members, so safe to define here
 create policy "group: authenticated can create"
   on public.family_groups for insert
   with check (auth.uid() is not null);
@@ -70,6 +51,34 @@ create table public.family_members (
 );
 
 alter table public.family_members enable row level security;
+
+-- ----------------------------------------------------------------
+-- family_groups policies (moved here — reference family_members)
+-- ----------------------------------------------------------------
+
+-- Only members of this group can read it
+create policy "group: members can read"
+  on public.family_groups for select
+  using (
+    id in (
+      select group_id from public.family_members
+      where user_id = auth.uid()
+    )
+  );
+
+-- Only admins can update group settings
+create policy "group: admins can update"
+  on public.family_groups for update
+  using (
+    id in (
+      select group_id from public.family_members
+      where user_id = auth.uid() and role = 'admin'
+    )
+  );
+
+-- ----------------------------------------------------------------
+-- family_members policies
+-- ----------------------------------------------------------------
 
 -- Members can see all other members in their group
 create policy "members: read group members"
@@ -114,6 +123,24 @@ create policy "members: admins can delete or self-remove"
     group_id in (
       select group_id from public.family_members
       where user_id = auth.uid() and role = 'admin'
+    )
+  );
+
+-- ----------------------------------------------------------------
+-- profiles policy (moved from migration 001 — requires family_members)
+-- Family members can read each other's profiles
+-- (needed to show member list, avatars in feed, etc.)
+-- ----------------------------------------------------------------
+create policy "family: read member profiles"
+  on public.profiles for select
+  using (
+    id in (
+      select fm.user_id
+      from public.family_members fm
+      where fm.group_id in (
+        select group_id from public.family_members
+        where user_id = auth.uid()
+      )
     )
   );
 

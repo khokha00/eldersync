@@ -36,21 +36,6 @@ create policy "users: update own profile"
   on public.profiles for update
   using (auth.uid() = id);
 
--- Family members can read each other's profiles
--- (needed to show member list, avatars in feed, etc.)
-create policy "family: read member profiles"
-  on public.profiles for select
-  using (
-    id in (
-      select fm.user_id
-      from public.family_members fm
-      where fm.group_id in (
-        select group_id from public.family_members
-        where user_id = auth.uid()
-      )
-    )
-  );
-
 -- ----------------------------------------------------------------
 -- Trigger: auto-create profile on auth.users insert
 -- ----------------------------------------------------------------

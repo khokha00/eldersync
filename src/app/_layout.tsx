@@ -5,7 +5,7 @@
 import { useEffect } from 'react'
 import { router, SplashScreen, Stack } from 'expo-router'
 import { useFonts } from 'expo-font'
-import * as Notifications from 'expo-notifications'
+// import * as Notifications from 'expo-notifications'
 import NetInfo from '@react-native-community/netinfo'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { StyleSheet } from 'react-native'
@@ -16,13 +16,13 @@ import { useEventsStore } from '@/stores/eventsStore'
 SplashScreen.preventAutoHideAsync()
 
 // Configure how notifications appear when app is foregrounded
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
-})
+// Notifications.setNotificationHandler({
+//   handleNotification: async () => ({
+//     shouldShowAlert: true,
+//     shouldPlaySound: true,
+//     shouldSetBadge: false,
+//   }),
+// })
 
 export default function RootLayout() {
   const { initialize, session, profile, isInitialized } = useAuthStore()

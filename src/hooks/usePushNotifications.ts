@@ -11,40 +11,11 @@ import { router } from 'expo-router'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/stores/authStore'
 
+// Push notifications disabled in Expo Go — enable in dev build
 export function usePushNotifications() {
-  const { session } = useAuthStore()
-  const notificationListener = useRef<Notifications.Subscription>()
-  const responseListener = useRef<Notifications.Subscription>()
-
-  useEffect(() => {
-    if (!session) return
-
-    registerForPushNotifications(session.user_id)
-
-    // Foreground notification received
-    notificationListener.current = Notifications.addNotificationReceivedListener(
-      (notification) => {
-        console.log('[push] received:', notification.request.content)
-      }
-    )
-
-    // User tapped a notification
-    responseListener.current = Notifications.addNotificationResponseReceivedListener(
-      (response) => {
-        const data = response.notification.request.content.data as Record<string, string>
-        if (data?.event_type) {
-          // Navigate to the feed when user taps any notification
-          router.push('/(family)/feed')
-        }
-      }
-    )
-
-    return () => {
-      notificationListener.current?.remove()
-      responseListener.current?.remove()
-    }
-  }, [session?.user_id])
+  return null
 }
+
 
 async function registerForPushNotifications(userId: string) {
   if (!Device.isDevice) {

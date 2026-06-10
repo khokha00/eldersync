@@ -1,28 +1,19 @@
 // src/app/_layout.tsx
 // Root layout: loads fonts, initializes auth, handles routing.
-// Updated for Expo 56 / React 19 / React Native 0.85
+// Listens for magic link deep links and exchanges tokens.
 
 import { useEffect } from 'react'
 import { router, SplashScreen, Stack } from 'expo-router'
 import { useFonts } from 'expo-font'
-// import * as Notifications from 'expo-notifications'
+import * as Linking from 'expo-linking'
 import NetInfo from '@react-native-community/netinfo'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { StyleSheet } from 'react-native'
 import { useAuthStore } from '@/stores/authStore'
 import { useEventsStore } from '@/stores/eventsStore'
+import { handleAuthDeepLink } from '@/lib/supabase'
 
-// Keep splash visible while we initialize
 SplashScreen.preventAutoHideAsync()
-
-// Configure how notifications appear when app is foregrounded
-// Notifications.setNotificationHandler({
-//   handleNotification: async () => ({
-//     shouldShowAlert: true,
-//     shouldPlaySound: true,
-//     shouldSetBadge: false,
-//   }),
-// })
 
 export default function RootLayout() {
   const { initialize, session, profile, isInitialized } = useAuthStore()
@@ -40,7 +31,22 @@ export default function RootLayout() {
     loadQueue()
   }, [])
 
-  // 2. Flush offline queue whenever we come back online
+  // 2. Listen for incoming deep links (magic link email callback)
+  useEffect(() => {
+    // Handle deep link if app was opened from a cold start via magic link
+    Linking.getInitialURL().then((url) => {
+      if (url) handleAuthDeepLink(url)
+    })
+
+    // Handle deep link if app was already open (foreground)
+    const sub = Linking.addEventListener('url', ({ url }) => {
+      handleAuthDeepLink(url)
+    })
+
+    return () => sub.remove()
+  }, [])
+
+  // 3. Flush offline queue when network returns
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
       if (state.isConnected && session) {
@@ -50,7 +56,7 @@ export default function RootLayout() {
     return unsubscribe
   }, [session])
 
-  // 3. Route once auth + fonts are ready
+  // 4. Route once auth + fonts are ready
   useEffect(() => {
     if (!isInitialized || !fontsLoaded) return
 
